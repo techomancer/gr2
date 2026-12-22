@@ -84,7 +84,7 @@ struct gr2_xmap5 {
  */
 #define XMAP5_FIFO_EMPTY            0x01        /* (name doubtful - see below) */
 #define XMAP5_FIFO_HALF_FULL        0x02        /* (name doubtful - see below) */
-#define XMAP5_FIFO_OVF              0x04        /* FIFO has overflowed */
+#define XMAP5_FIFO_OVF              0x04        /* Overflow when CLEAR (active low) */
 #define XMAP5_FIFO_DEPTH            512         /* FIFO depth in words */
 /*
  * How software actually tests fifostatus (it only reads xmap[0], as a byte):
@@ -96,7 +96,9 @@ struct gr2_xmap5 {
  *     NO timeout.
  * So bit 0 SET = busy/not ready and bit 1 SET = room for a burst. That makes
  * the EMPTY/HALF_FULL names above misleading; they are probably active-low
- * flags (unverified). An idle board should read 0x02.
+ * flags (unverified). The IDE XMAP test (xmaptest1.c) prints "Overflow" when
+ * bit 2 reads 0 after a burst of writes, so bit 2 is active low as well; an
+ * idle chip would then read 0x06 (inferred). 0x02 passes every kernel poll.
  * WRITES to fifostatus have another meaning: on flat-panel systems
  * the PROM and kernel write xmap[0..4].fifostatus = 0xF, 0xC, 0xD, 0xE, 0xF
  * to enable output to the panel connector (gr2_init.c FLAT_PANEL block).
@@ -131,8 +133,9 @@ struct gr2_xmap5 {
  *   Bit  14:    POU_OVER   Popup over video enable
  *   Bits 13:9:  AUX_PG     Auxiliary CLUT page (5 bits)
  *   Bit  8:     ULAYEN     Underlay enable
- *   Bits 7:6:   POU_MM     Popup multimode (2 bits)
- *   Bit  5:     POU_MODE   Popup mode (2 bits)
+ *   Bits 8:7:   POU_MM     Popup multimode (2 bits; overlaps ULAYEN at bit 8,
+ *                          the IDE test defines both and never sets POU_MM)
+ *   Bits 6:5:   POU_MODE   Popup mode (2 bits)
  *   Bits 4:0:   POU_PG     Popup CLUT page (5 bits)
  */
 

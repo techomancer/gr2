@@ -119,8 +119,9 @@ typedef union {
  * "0..512" label cannot be right as a word count. The kernel thresholds
  * (0x24, 0x29, max 0x3f) suggest the count is in hardware FIFO slots of
  * unknown size (unverified).
- * Bits 2..0 (finish flags 1/2/3) are only used by IDE diagnostics
- * (ge7dma.c:156, ge7diag.c:816).
+ * Bits 2..0 (finish flags 3/2/1): the kernel polls bit 1 for its requests and
+ * keeps bit 0 per context (see FINISH FLAGS below); the IDE diagnostics poll
+ * bit 1 (ge7diag.c:816) and bit 2 for their DMA tests (ge7dma.c:156, the vdma tests).
  */
 
 /* DMA Sync Sources (written to HQ2_DMASYNC or read in HQ2_VERSION) */
@@ -159,7 +160,11 @@ typedef union {
  *           Gr2PcxSwap and writes it back to 0x6B000.
  *     FIN1  port hq.fin1 (0x6A048). No user found in the PROM, kernel,
  *           libglcore, libgl.so or the Xsgi DDX (the DDX's 0x6C048 writes
- *           are VC1, in its unshifted view). Meaning (unverified).
+ *           are VC1, in its unshifted view). The IDE VDMA tests use it as
+ *           the DMA-done flag: fin1 = 0, queue DIAG_REDMA and its data words,
+ *           start the DMA, then poll version bit 2 up to 100,000 times and
+ *           report "TIMEOUT gfx DMA did not complete (finishflag not set)"
+ *           (vdma/gr2_cflush.c, gr2_stride.c).
  *   Because they are latched, a flag left set by an older request (or
  *   restored by a context switch) satisfies the next wait at once. On
  *   hardware the pipeline drains in microseconds, so this is harmless.
@@ -327,9 +332,9 @@ struct gr2_hq2 {
     gr2_reg32_t fifo_empty;             /* 0x60: FIFO low watermark (typ 1-16) */
     gr2_reg32_t ge7loaducode;           /* 0x64: GE7 ucode load (bits 127:103) */
     gr2_reg32_t gedma;                  /* 0x68: GIO DMA data port */
-    gr2_reg32_t hq_gepc;                /* 0x6c: HQ-monitored GE PC */
+    gr2_reg32_t hq_gepc;                /* 0x6c: HQ-monitored GE PC (IDE: "can't read - hw bug") */
     gr2_reg32_t gepc;                   /* 0x70: GE PC write register */
-    gr2_reg32_t intr;                   /* 0x74: Interrupt register */
+    gr2_reg32_t intr;                   /* 0x74: Interrupt bit (IDE: "cleared by host") */
     gr2_reg32_t unstall;                /* 0x78: Unstall trigger (write 0) */
     gr2_reg32_t mystery;                /* 0x7c: 0xdeadbeef magic value */
     gr2_reg32_t refresh;                /* 0x80: DRAM refresh rate */

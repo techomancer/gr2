@@ -57,7 +57,7 @@ typedef union {
 /*
  * VC1 SYSTEM CONTROL REGISTER (SYSCTL - 0x18)
  */
-#define VC1_SYSCTL_INTERRUPT        0x01    /* Video interrupt enable */
+#define VC1_SYSCTL_INTERRUPT        0x01    /* Video interrupt DISABLE when set (inferred) */
 #define VC1_SYSCTL_VTG              0x02    /* Video Timing Generator enable */
 #define VC1_SYSCTL_VC1              0x04    /* VC1 core logic enable */
 #define VC1_SYSCTL_DID              0x08    /* Display ID generation enable */
@@ -175,8 +175,9 @@ typedef union {
  *   kernel: 0x0C = VC1 | DID. The retrace handler turns CURSOR_DISPLAY (0x20)
  *           on and off.
  * Neither final value sets bit 0, yet retrace interrupts keep arriving in
- * IRIX. So bit 0 is probably NOT a retrace-interrupt enable; the old
- * VC1_SYSCTL_INTERRUPT name is (unverified).
+ * IRIX, and the IDE timing code writes 0x3 to turn the VC1 off with its
+ * interrupt. So bit 0 is an active-high DISABLE of the VC1's vertical
+ * interrupt (inferred). VC1_SYSCTL_INTERRUPT keeps its old name.
  * Revision: addrhi = 0, addrlo = 5, then VC1Rev = testreg & 7
  * (Gr2ProbeChipRev).
  */
@@ -402,9 +403,10 @@ static inline int vc1_frame_entry_is_term(const struct vc1_sram_frame_entry *e) 
  * HARDWARE CURSOR DATA STRUCTURE
  * ============================================================================
  *
- * 32x32 2-bpp cursor bitmap:
- *   - Words 0..63:   Cursor shape bitplane (16 lines x 2 words/line)
- *   - Words 64..127: Cursor outline / second bitplane
+ * 32x32 2-bpp cursor bitmap, 16-bit words, one bit per plane per pixel:
+ *   - Words 0..63:   Cursor shape bitplane (32 rows x 2 words/row)
+ *   - Words 64..127: Cursor outline / second bitplane (same layout)
+ * A 16-row glyph, like the PROM's arrow, fills words 0..31 and 64..95.
  */
 #define VC1_CURSOR_WORDS            128
 

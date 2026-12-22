@@ -219,7 +219,7 @@ typedef union {
  *      bit 1     = Z-buffer DRAM configuration (0 = 64Kx16, 1 = 256Kx4)
  *      bits 3:2  = Z-buffer option version (3 = not installed, 2 = v1, 1 = v2, 0 = v3)
  *  rd2 (0x6c008):
- *      bits 2:1  = Monitor type bits 2:1 (MonType = (rd1 & 1) | ((rd2 & 7) << 1))
+ *      bits 1:0  = Monitor type bits 2:1 (MonType = (rd1 & 1) | ((rd2 & 3) << 1))
  *      bits 3:2  = Video Backend (VB1) revision (3 = not installed)
  *      bits 5:4  = Super Video board option revision (3 = not installed)
  *  rd3 (0x6c00c):
@@ -256,6 +256,9 @@ typedef union {
 
 /*
  * Monitor Types
+ *
+ * (The IDE hwinv.c masks rd2 with 7, which pulls in bit 2 of the VB1 revision
+ * field; the PROM library and the kernel mask it with 3.)
  *
  * How the software actually uses MonitorType (rev >= 4: (rd0 & 0xf0) >> 4,
  * NOT inverted; rev < 4: ((rd2 & 3) << 1) | (rd1 & 1)):
